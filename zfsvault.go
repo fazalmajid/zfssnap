@@ -50,12 +50,16 @@ func dest_filename(dataset string, target string) string {
 func zfs_send(dataset string, chain Chain, target string, nomount bool) {
 	prev := chain.Start
 	for _, next := range chain.Snaps {
+		dest := dest_filename(dataset, target)
+		// an incremental send can only move forward from the newest
+		// snapshot on the target, so older ones cannot be backfilled
 		if next.Creation < prev.Creation {
-			log.Println("skipping src snapshot", dataset+"@"+next.Snapshot,
-				"as it is older than", target+"@"+prev.Snapshot)
+			if *verbose {
+				log.Println("skipping src snapshot", dataset+"@"+next.Snapshot,
+					"as it is older than", dest+"@"+prev.Snapshot)
+			}
 			continue
 		}
-		dest := dest_filename(dataset, target)
 
 		var cmd, incr, mbuf, canmount string
 		if prev.Snapshot != "" {
